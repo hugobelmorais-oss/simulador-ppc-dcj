@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de PPC — Direito / Santa Rita-UFPB</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --panel:#ffffff; --ink:#1f2733; --muted:#6b7685; --line:#e5e8ec;
+    --accent:#1e3a5f; --accent2:#2563eb; --ok:#16a34a; --warn:#d97706; --bad:#dc2626;
+    --shadow:0 1px 3px rgba(16,24,40,.06),0 1px 2px rgba(16,24,40,.04);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  h1,h2,h3{margin:0;font-weight:650}
+  button{font:inherit;cursor:pointer}
+  input,select{font:inherit;color:inherit}
+  .wrap{max-width:1400px;margin:0 auto;padding:18px 20px 60px}
+
+  /* Topbar */
+  .topbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+  .brand{display:flex;flex-direction:column;gap:2px;margin-right:auto}
+  .brand h1{font-size:18px;letter-spacing:-.2px}
+  .brand .sub{font-size:12px;color:var(--muted)}
+  .btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 12px;box-shadow:var(--shadow);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn:hover{border-color:#cfd5dc;background:#fbfcfd}
+  .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btn.primary:hover{background:#25476f}
+  .btn.ghost{background:transparent;box-shadow:none}
+  .btn.sm{padding:4px 8px;font-size:12px;border-radius:7px}
+  .save-status{font-size:12px;color:var(--muted);min-width:96px}
+
+  /* Proposal tabs */
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center}
+  .tab{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 14px;box-shadow:var(--shadow);font-weight:550;color:var(--muted)}
+  .tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .tab .n{opacity:.7;font-weight:500;font-size:12px;margin-left:6px}
+  .tab.active .n{opacity:.85}
+
+  /* Proposal head */
+  .phead{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:14px 16px;margin-bottom:14px}
+  .phead .ptitle{font-size:20px;font-weight:700;border:none;width:100%;background:transparent;padding:2px 0;letter-spacing:-.3px}
+  .phead .ptitle:focus{outline:none;border-bottom:2px solid var(--accent2)}
+  .phead .psub{width:100%;border:none;background:transparent;color:var(--muted);font-size:13px;resize:none;padding:4px 0;line-height:1.4;min-height:20px}
+  .phead .psub:focus{outline:none;border-bottom:1px solid var(--line)}
+
+  /* Layout */
+  .layout{display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start}
+  @media(max-width:1040px){.layout{grid-template-columns:1fr}}
+
+  /* Period cards */
+  .period{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden}
+  .period > header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fbfcfd;border-bottom:1px solid var(--line)}
+  .period > header .pname{font-weight:700;font-size:14px}
+  .period > header .pch{margin-left:auto;font-weight:700;font-size:13px;color:var(--accent)}
+  .period > header .pch small{color:var(--muted);font-weight:500}
+  .period.semperiodo > header{background:#fff7ed}
+  .period.credit > header{background:#f5f3ff}
+
+  .rows{padding:6px 8px 8px}
+  .row{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:8px}
+  .row:hover{background:#f8fafc}
+  .row .nat-chip{width:8px;height:34px;border-radius:4px;flex:none}
+  .row .nome{flex:1 1 auto;min-width:120px;border:1px solid transparent;background:transparent;border-radius:6px;padding:7px 8px;font-weight:500}
+  .row .nome:hover{border-color:var(--line)}
+  .row .nome:focus{outline:none;border-color:var(--accent2);background:#fff}
+  .row select.nat{flex:none;width:112px;border:1px solid var(--line);border-radius:7px;padding:6px 6px;background:#fff}
+  .row select.per{flex:none;width:118px;border:1px solid var(--line);border-radius:7px;padding:6px 6px;background:#fff}
+  .row input.ch{flex:none;width:64px;text-align:right;border:1px solid var(--line);border-radius:7px;padding:6px 8px;background:#fff;font-variant-numeric:tabular-nums}
+  .row .ch-suf{color:var(--muted);font-size:12px;flex:none;width:16px}
+  .row .rowbtns{display:flex;gap:2px;flex:none}
+  .iconbtn{border:1px solid transparent;background:transparent;color:var(--muted);border-radius:6px;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1}
+  .iconbtn:hover{background:#eef1f4;color:var(--ink)}
+  .iconbtn.del:hover{background:#fee2e2;color:var(--bad)}
+  .addrow{margin:2px 6px 4px 22px}
+  .addrow button{border:1px dashed #cfd5dc;background:transparent;color:var(--muted);border-radius:8px;padding:7px 10px;width:auto}
+  .addrow button:hover{border-color:var(--accent2);color:var(--accent2)}
+
+  /* Dashboard */
+  .dash{position:sticky;top:14px;display:flex;flex-direction:column;gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:14px}
+  .card h3{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:10px}
+  .total-big{font-size:34px;font-weight:800;letter-spacing:-1px;color:var(--accent)}
+  .total-big small{font-size:14px;font-weight:600;color:var(--muted)}
+  .kv{display:flex;justify-content:space-between;padding:4px 0;font-variant-numeric:tabular-nums;border-bottom:1px dashed #eef1f4}
+  .kv:last-child{border-bottom:none}
+  .kv .k{color:var(--muted)}
+  .kv .v{font-weight:650}
+  table.eixo{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  table.eixo td{padding:5px 2px;border-bottom:1px dashed #eef1f4}
+  table.eixo tr:last-child td{border-bottom:none}
+  table.eixo .lbl{display:flex;align-items:center;gap:7px}
+  table.eixo .dot{width:10px;height:10px;border-radius:3px;flex:none}
+  table.eixo .num{text-align:right;font-weight:600}
+  table.eixo .pct{text-align:right;color:var(--muted);width:52px}
+  .bar{display:flex;height:14px;border-radius:6px;overflow:hidden;margin:10px 0 4px;border:1px solid var(--line)}
+  .bar > span{display:block}
+  .prop{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed #eef1f4}
+  .prop:last-child{border-bottom:none}
+  .prop .badge{font-weight:700;font-variant-numeric:tabular-nums;padding:2px 8px;border-radius:999px;font-size:13px}
+  .badge.ok{background:#dcfce7;color:#166534}
+  .badge.warn{background:#fef3c7;color:#92400e}
+  .badge.bad{background:#fee2e2;color:#991b1b}
+  .badge.neutral{background:#eef2f7;color:#334155}
+  .hint{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.4}
+
+  .legend{display:flex;flex-wrap:wrap;gap:8px 14px}
+  .legend .item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  .legend .dot{width:11px;height:11px;border-radius:3px}
+
+  dialog{border:none;border-radius:14px;box-shadow:0 20px 50px rgba(16,24,40,.25);padding:0;max-width:520px;width:92%}
+  dialog::backdrop{background:rgba(16,24,40,.35)}
+  .modal{padding:18px 20px}
+  .modal h3{font-size:16px;margin-bottom:6px}
+  .modal p{color:var(--muted);margin:0 0 14px}
+  .modal .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+  .muted{color:var(--muted)}
+
+  .footer{margin-top:22px;font-size:12px;color:var(--muted);line-height:1.5;border-top:1px solid var(--line);padding-top:12px}
+
+  /* Print */
+  @media print{
+    body{background:#fff}
+    .noprint{display:none!important}
+    .wrap{max-width:none;padding:0}
+    .layout{grid-template-columns:1fr}
+    .period,.card,.phead{box-shadow:none;border-color:#cbd2da;break-inside:avoid}
+    .row .nome,.row select,.row input{border-color:transparent!important;background:transparent!important;-webkit-appearance:none;appearance:none}
+    .dash{position:static}
+    .addrow,.rowbtns,.iconbtn{display:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar noprint">
+    <div class="brand">
+      <h1>Simulador de PPC — Direito · Santa Rita/UFPB</h1>
+      <span class="sub">Matriz curricular por período · soma de carga horária automática</span>
+    </div>
+    <span class="save-status" id="saveStatus">—</span>
+    <button class="btn" id="btnNova" title="Criar proposta em branco">+ Proposta</button>
+    <button class="btn" id="btnDup" title="Duplicar a proposta atual">Duplicar</button>
+    <button class="btn" id="btnDel" title="Excluir a proposta atual">Excluir</button>
+    <button class="btn" id="btnExport" title="Baixar arquivo .json com todas as propostas">Exportar</button>
+    <button class="btn" id="btnImport" title="Carregar arquivo .json">Importar</button>
+    <button class="btn" id="btnPrint" title="Imprimir ou salvar em PDF">Imprimir/PDF</button>
+    <button class="btn ghost" id="btnReset" title="Voltar aos dados originais da planilha">Restaurar</button>
+    <input type="file" id="fileInput" accept="application/json,.json" style="display:none">
+  </div>
+
+  <div class="tabs noprint" id="tabs"></div>
+
+  <div class="phead">
+    <input class="ptitle" id="pTitle" placeholder="Nome da proposta">
+    <textarea class="psub" id="pSub" rows="2" placeholder="Observações / fonte…"></textarea>
+  </div>
+
+  <div class="layout">
+    <div id="matrix"></div>
+    <div class="dash" id="dash"></div>
+  </div>
+
+  <div class="footer">
+    Fonte dos dados originais: <em>Simulador_CH_PPC_Direito_SantaRita.xlsx</em> (NDE) — Portaria PRG/UFPB 20/2019; matriz consolidada do NDE; Nova Proposta PPP versão 5.
+    Faixa de extensão curricularizada: 10% a 15% da CH total (Res. CONSEPE 02/2022). Os cálculos replicam as fórmulas da planilha:
+    componentes <strong>sem período</strong> não entram nas somas; a <strong>Creditação (C)</strong> entra no total e nos eixos.
+  </div>
+</div>
+
+<!-- confirm/prompt dialogs -->
+<dialog id="dlg">
+  <div class="modal">
+    <h3 id="dlgTitle">Confirmar</h3>
+    <p id="dlgMsg"></p>
+    <input id="dlgInput" class="btn" style="width:100%;display:none;box-shadow:none">
+    <div class="actions">
+      <button class="btn ghost" id="dlgCancel">Cancelar</button>
+      <button class="btn primary" id="dlgOk">OK</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const SEED = [{"nome": "PPC Vigente 2019", "subtitulo": "Portaria PRG/UFPB nº 20/2019 — total oficial 3.705 h.", "componentes": [{"nome": "Introdução ao Direito I", "natureza": "Geral", "periodo": 1, "ch": 60}, {"nome": "Ciência Política", "natureza": "Geral", "periodo": 1, "ch": 60}, {"nome": "História e Antropologia Jurídicas", "natureza": "Geral", "periodo": 1, "ch": 60}, {"nome": "Economia Política", "natureza": "Geral", "periodo": 1, "ch": 30}, {"nome": "Sociologia Geral e Jurídica", "natureza": "Geral", "periodo": 1, "ch": 90}, {"nome": "Metodologia do Trabalho Científico", "natureza": "Geral", "periodo": 1, "ch": 30}, {"nome": "Introdução ao Direito II", "natureza": "Geral", "periodo": 2, "ch": 60}, {"nome": "Direito Constitucional I", "natureza": "Técnica", "periodo": 2, "ch": 45}, {"nome": "Direitos Humanos", "natureza": "Geral", "periodo": 2, "ch": 60}, {"nome": "Psicologia Jurídica", "natureza": "Geral", "periodo": 2, "ch": 60}, {"nome": "Filosofia Geral e Jurídica", "natureza": "Geral", "periodo": 2, "ch": 90}, {"nome": "Direito Empresarial I", "natureza": "Técnica", "periodo": 3, "ch": 60}, {"nome": "Direito Constitucional II", "natureza": "Técnica", "periodo": 3, "ch": 45}, {"nome": "Direito Civil I", "natureza": "Técnica", "periodo": 3, "ch": 60}, {"nome": "Direito Penal I", "natureza": "Técnica", "periodo": 3, "ch": 60}, {"nome": "Direito dos Grupos Socialmente Vulneráveis", "natureza": "Geral", "periodo": 3, "ch": 60}, {"nome": "Direito Empresarial II", "natureza": "Técnica", "periodo": 4, "ch": 60}, {"nome": "Direito Constitucional III", "natureza": "Técnica", "periodo": 4, "ch": 45}, {"nome": "Direito Civil II (Obrigações)", "natureza": "Técnica", "periodo": 4, "ch": 60}, {"nome": "Direito Penal II", "natureza": "Técnica", "periodo": 4, "ch": 60}, {"nome": "Direito do Trabalho I", "natureza": "Técnica", "periodo": 4, "ch": 60}, {"nome": "Direito Administrativo I", "natureza": "Técnica", "periodo": 4, "ch": 60}, {"nome": "Ética Geral e Profissional", "natureza": "Geral", "periodo": 5, "ch": 30}, {"nome": "Teoria Geral do Processo", "natureza": "Técnica", "periodo": 5, "ch": 60}, {"nome": "Direito Civil III (Contratos)", "natureza": "Técnica", "periodo": 5, "ch": 60}, {"nome": "Direito Penal III", "natureza": "Técnica", "periodo": 5, "ch": 60}, {"nome": "Direito do Trabalho II", "natureza": "Técnica", "periodo": 5, "ch": 60}, {"nome": "Direito Administrativo II", "natureza": "Técnica", "periodo": 5, "ch": 60}, {"nome": "Ciência das Finanças e Direito Financeiro", "natureza": "Técnica", "periodo": 5, "ch": 60}, {"nome": "Direito Processual Penal I", "natureza": "Técnica", "periodo": 6, "ch": 60}, {"nome": "Direito Processual Civil I", "natureza": "Técnica", "periodo": 6, "ch": 60}, {"nome": "Direito Civil IV (Resp. Civil)", "natureza": "Técnica", "periodo": 6, "ch": 60}, {"nome": "Direito Penal IV", "natureza": "Técnica", "periodo": 6, "ch": 60}, {"nome": "Direito Internacional Público", "natureza": "Técnica", "periodo": 6, "ch": 60}, {"nome": "Pesquisa Aplicada ao Direito", "natureza": "Geral", "periodo": 6, "ch": 30}, {"nome": "Direito Processual Penal II", "natureza": "Técnica", "periodo": 7, "ch": 60}, {"nome": "Direito Processual Civil II", "natureza": "Técnica", "periodo": 7, "ch": 60}, {"nome": "Direito Civil V (Reais)", "natureza": "Técnica", "periodo": 7, "ch": 60}, {"nome": "Direito Tributário e Fiscal I", "natureza": "Técnica", "periodo": 7, "ch": 60}, {"nome": "Direito Econômico", "natureza": "Técnica", "periodo": 7, "ch": 60}, {"nome": "Prática Jurídica I (Cível)", "natureza": "Prática", "periodo": 7, "ch": 75}, {"nome": "Direito Agrário", "natureza": "Técnica", "periodo": 8, "ch": 60}, {"nome": "Direito Processual Civil III", "natureza": "Técnica", "periodo": 8, "ch": 60}, {"nome": "Direito Civil VI (Família)", "natureza": "Técnica", "periodo": 8, "ch": 60}, {"nome": "Direito Tributário e Fiscal II", "natureza": "Técnica", "periodo": 8, "ch": 60}, {"nome": "Direito Processual do Trabalho I", "natureza": "Técnica", "periodo": 8, "ch": 60}, {"nome": "Prática Jurídica II (Penal)", "natureza": "Prática", "periodo": 8, "ch": 75}, {"nome": "Direito Ambiental", "natureza": "Técnica", "periodo": 9, "ch": 60}, {"nome": "Mediação e Arbitragem", "natureza": "Técnica", "periodo": 9, "ch": 60}, {"nome": "Direito Civil VII (Sucessões)", "natureza": "Técnica", "periodo": 9, "ch": 60}, {"nome": "Direito Processual do Trabalho II", "natureza": "Técnica", "periodo": 9, "ch": 60}, {"nome": "Prática Jurídica III (Trabalhista)", "natureza": "Prática", "periodo": 9, "ch": 75}, {"nome": "Direito Processual Coletivo", "natureza": "Técnica", "periodo": 10, "ch": 60}, {"nome": "Trabalho de Conclusão de Curso", "natureza": "AOC", "periodo": 10, "ch": 30}, {"nome": "Prática Jurídica IV (Solução de Conflitos)", "natureza": "Prática", "periodo": 10, "ch": 75}, {"nome": "Conteúdos Complementares Optativos", "natureza": "Optativa", "periodo": "C", "ch": 180}, {"nome": "Tópicos Especiais em Direito I a V", "natureza": "Optativa", "periodo": "C", "ch": 300}]}, {"nome": "Nova Proposta Hugo (para avaliação do NDE) - com AOC", "subtitulo": "Neste modelo, Prática Jurídica está englobado como componente curricular integralizado como Atividade de Orientação Coletiva (AOC), conforme os art. 31, 49 e 50 do Regulamento Geral da Graduação. Também Metodologia, Pesquisa Aplicada e TCC seguem a mesma lógica de AOC - maior flexibilidade para alocação dos componentes na grade (solução para a turma da Noite)", "componentes": [{"nome": "Introdução à Teoria do Direito I", "natureza": "Geral", "periodo": 1, "ch": 60}, {"nome": "Ciência Política e Teoria do Estado", "natureza": "Geral", "periodo": 1, "ch": 60}, {"nome": "História do Direito", "natureza": "Geral", "periodo": 1, "ch": 60}, {"nome": "Sociologia Geral e Jurídica", "natureza": "Geral", "periodo": 1, "ch": 60}, {"nome": "Economia Política", "natureza": "Geral", "periodo": 1, "ch": 60}, {"nome": "Direitos Humanos", "natureza": "Geral", "periodo": 1, "ch": 60}, {"nome": "Introdução à Teoria do Direito II", "natureza": "Geral", "periodo": 2, "ch": 60}, {"nome": "Filosofia Geral e Jurídica", "natureza": "Geral", "periodo": 2, "ch": 60}, {"nome": "Direito Constitucional I", "natureza": "Técnica", "periodo": 2, "ch": 60}, {"nome": "Direito Civil I (Parte Geral)", "natureza": "Técnica", "periodo": 2, "ch": 60}, {"nome": "Direito Penal I", "natureza": "Técnica", "periodo": 2, "ch": 60}, {"nome": "Direito e Relações Raciais", "natureza": "Geral", "periodo": 2, "ch": 60}, {"nome": "Direito Constitucional II", "natureza": "Técnica", "periodo": 3, "ch": 60}, {"nome": "Direito Civil II (Obrigações)", "natureza": "Técnica", "periodo": 3, "ch": 60}, {"nome": "Direito Penal II", "natureza": "Técnica", "periodo": 3, "ch": 60}, {"nome": "Psicologia Jurídica", "natureza": "Geral", "periodo": 3, "ch": 60}, {"nome": "Direito Empresarial I", "natureza": "Técnica", "periodo": 3, "ch": 60}, {"nome": "UCE-OB I — Metodologias e Práticas Extensionistas em Direitos Humanos", "natureza": "Extensão", "periodo": 3, "ch": 60}, {"nome": "Direito Constitucional III", "natureza": "Técnica", "periodo": 4, "ch": 60}, {"nome": "Direito Civil III (Contratos)", "natureza": "Técnica", "periodo": 4, "ch": 60}, {"nome": "Direito Penal III", "natureza": "Técnica", "periodo": 4, "ch": 60}, {"nome": "Direito Administrativo I", "natureza": "Técnica", "periodo": 4, "ch": 60}, {"nome": "Teoria Geral do Processo e Acesso à Justiça", "natureza": "Técnica", "periodo": 4, "ch": 60}, {"nome": "UCE-OB II - Assessoria Jurídica Popular e Extensão Popular", "natureza": "Extensão", "periodo": 4, "ch": 60}, {"nome": "Direito Civil IV (Resp. Civil)", "natureza": "Técnica", "periodo": 5, "ch": 60}, {"nome": "Direito Administrativo II", "natureza": "Técnica", "periodo": 5, "ch": 60}, {"nome": "Direito do Trabalho I", "natureza": "Técnica", "periodo": 5, "ch": 60}, {"nome": "Direito Internacional", "natureza": "Técnica", "periodo": 5, "ch": 60}, {"nome": "Antropologia Jurídica", "natureza": "Geral", "periodo": 5, "ch": 60}, {"nome": "Direito Civil V (Direitos Reais)", "natureza": "Técnica", "periodo": 6, "ch": 60}, {"nome": "Direito Processual Civil I", "natureza": "Técnica", "periodo": 6, "ch": 60}, {"nome": "Direito Processual Penal I", "natureza": "Técnica", "periodo": 6, "ch": 60}, {"nome": "Direito do Trabalho II", "natureza": "Técnica", "periodo": 6, "ch": 60}, {"nome": "UCE-OB III – Direitos e Movimentos Sociais", "natureza": "Extensão", "periodo": 5, "ch": 60}, {"nome": "Lab. de Prática Jurídica I — Métodos Adequados de Resolução de Conflitos", "natureza": "AOC", "periodo": 6, "ch": 60}, {"nome": "Optativa I (Trilha) ou UCE-OP - Práticas de Extensão e Sistema de Justiça", "natureza": "Optativa", "periodo": 6, "ch": 45}, {"nome": "Direito Civil VI (Família)", "natureza": "Técnica", "periodo": 7, "ch": 60}, {"nome": "Direito Processual Civil II", "natureza": "Técnica", "periodo": 7, "ch": 60}, {"nome": "Direito Processual Penal II", "natureza": "Técnica", "periodo": 7, "ch": 60}, {"nome": "Direito Tributário e Financeiro I", "natureza": "Técnica", "periodo": 7, "ch": 60}, {"nome": "Direito Processual do Trabalho I", "natureza": "Técnica", "periodo": 7, "ch": 60}, {"nome": "Lab. de Prática Jurídica II — Processo Coletivo, Tutelas Coletivas e Ações Constitucionais", "natureza": "AOC", "periodo": 7, "ch": 60}, {"nome": "Optativa (Trilha) ou UCE-OP - Práticas de Extensão e Sistema de Justiça II", "natureza": "Optativa", "periodo": 10, "ch": 45}, {"nome": "Direito Civil VII (Sucessões)", "natureza": "Técnica", "periodo": 8, "ch": 60}, {"nome": "Direito Processual do Trabalho II", "natureza": "Técnica", "periodo": 8, "ch": 60}, {"nome": "Direito Processual Civil III", "natureza": "Técnica", "periodo": 8, "ch": 60}, {"nome": "DIREITO DIGITAL E NOVAS TECNOLOGIAS", "natureza": "Técnica", "periodo": 9, "ch": 45}, {"nome": "Ética Geral e Profissional", "natureza": "Geral", "periodo": 9, "ch": 30}, {"nome": "Direito Agrário e Ambiental I", "natureza": "Técnica", "periodo": 8, "ch": 60}, {"nome": "DIREITO PREVIDENCIÁRIO", "natureza": "Técnica", "periodo": 9, "ch": 60}, {"nome": "Serviço de Assistência e Assessoria Jurídica I - (AOC - art. 31 do RGG)", "natureza": "AOC", "periodo": 8, "ch": 45}, {"nome": "Optativa II (Trilha)", "natureza": "Optativa", "periodo": 10, "ch": 45}, {"nome": "Serviço de Assistência e Assessoria Jurídica II - (AOC - art. 31 do RGG)", "natureza": "AOC", "periodo": 9, "ch": 45}, {"nome": "Lab. de Prática Jurídica IV — Práticas Simuladas (tema livre) - (AOC - art. 31 do RGG)", "natureza": "AOC", "periodo": 9, "ch": 45}, {"nome": "Optativa III (Trilha)", "natureza": "Optativa", "periodo": 10, "ch": 45}, {"nome": "Optativa IV (Trilha)", "natureza": "Optativa", "periodo": 10, "ch": 45}, {"nome": "Optativa V (Trilha)", "natureza": "Optativa", "periodo": 10, "ch": 45}, {"nome": "Extensão — Programas e Projetos creditados", "natureza": "Extensão", "periodo": "C", "ch": 288}, {"nome": "Atividades Complementares", "natureza": "AC", "periodo": "C", "ch": 120}, {"nome": "Direito Tributário e Financeiro II", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO E GÊNERO", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO, MUDANÇAS CLIMÁTICAS E TRANSIÇÃO ENERGÉTICA", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO E RELAÇÕES DE CONSUMO", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO URBANÍSTICO", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "HERMENÊUTICA JURÍDICA E ARGUMENTAÇÃO", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "EXECUÇAO PENAL – LEP", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO DA CRIANÇA E DO ADOLESCENTE", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "CRIMINOLOGIA E SOCIOLOGIA CRIMINAL", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO AGRÁRIO E AMBIENTAL II", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "TÓPICOS ESPECIAIS EM DIREITO PENAL", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO ECONÔMICO", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO DA CONCORRÊNCIA", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO EMPRESARIAL II - FALÊNCIA E REC. JUDICIAL", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO TRIBUTÁRIO E FISCAL II", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO DOS POVOS E COMUNIDADES TRADICIONAIS", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "INSERIR SUGESTÕES DE DISCIPLINAS OPTATIVAS AQUI", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "Lab. de Prática Jurídica III — Práticas Simuladas (tema livre) - (AOC - art. 31 do RGG)", "natureza": "AOC", "periodo": 8, "ch": 45}, {"nome": "Teoria do Conhecimento e Metodologia Científica - Atividade de Orientação Coletiva (art. 50 do RGG)", "natureza": "AOC", "periodo": "C", "ch": 30}, {"nome": "Pesquisa Aplicada ao Direito - Atividade de Orientação Coletiva (art. 50 do RGG)", "natureza": "AOC", "periodo": "C", "ch": 30}, {"nome": "TCC - Atividade de Orientação Coletiva (art. 31 do RGG)", "natureza": "AOC", "periodo": "C", "ch": 30}]}, {"nome": "Proposta Comissão Professores (Danielle, Adriano, Rinaldo, Ana Paula e Duína)", "subtitulo": "Comissão de professores — matriz operativa (§4). Os 4 componentes finais (§6) estão sem período até serem alocados.", "componentes": [{"nome": "Introdução ao Estudo do Direito", "natureza": "Geral", "periodo": 1, "ch": 60}, {"nome": "Filosofia Geral e Jurídica", "natureza": "Geral", "periodo": 1, "ch": 60}, {"nome": "Sociologia Jurídica", "natureza": "Geral", "periodo": 1, "ch": 60}, {"nome": "Ciência Política e Teoria do Estado", "natureza": "Geral", "periodo": 1, "ch": 60}, {"nome": "Direitos Humanos", "natureza": "Geral", "periodo": 1, "ch": 60}, {"nome": "Extensão I", "natureza": "Extensão", "periodo": 1, "ch": 30}, {"nome": "Teorias do Conhecimento e Metodologia Científica", "natureza": "Geral", "periodo": 2, "ch": 30}, {"nome": "Direito Civil I", "natureza": "Técnica", "periodo": 2, "ch": 60}, {"nome": "Direito Penal I", "natureza": "Técnica", "periodo": 2, "ch": 60}, {"nome": "Direito Constitucional I", "natureza": "Técnica", "periodo": 2, "ch": 60}, {"nome": "Direito e Relações Raciais", "natureza": "Geral", "periodo": 2, "ch": 60}, {"nome": "Direito e Movimentos Sociais", "natureza": "Geral", "periodo": 2, "ch": 60}, {"nome": "Extensão II", "natureza": "Extensão", "periodo": 2, "ch": 30}, {"nome": "Direito Civil II", "natureza": "Técnica", "periodo": 3, "ch": 60}, {"nome": "Direito Penal II", "natureza": "Técnica", "periodo": 3, "ch": 60}, {"nome": "Direito Constitucional II", "natureza": "Técnica", "periodo": 3, "ch": 45}, {"nome": "Teoria Geral do Processo", "natureza": "Técnica", "periodo": 3, "ch": 60}, {"nome": "Direito Administrativo I", "natureza": "Técnica", "periodo": 3, "ch": 60}, {"nome": "Extensão III", "natureza": "Extensão", "periodo": 3, "ch": 30}, {"nome": "Direito Civil III", "natureza": "Técnica", "periodo": 4, "ch": 60}, {"nome": "Direito Penal III", "natureza": "Técnica", "periodo": 4, "ch": 60}, {"nome": "Direito Constitucional III", "natureza": "Técnica", "periodo": 4, "ch": 45}, {"nome": "Direito Processual Civil I", "natureza": "Técnica", "periodo": 4, "ch": 60}, {"nome": "Direito Administrativo II", "natureza": "Técnica", "periodo": 4, "ch": 60}, {"nome": "Extensão IV", "natureza": "Extensão", "periodo": 4, "ch": 30}, {"nome": "Direito Civil IV", "natureza": "Técnica", "periodo": 5, "ch": 60}, {"nome": "Direito Penal IV", "natureza": "Técnica", "periodo": 5, "ch": 60}, {"nome": "Direito Processual Civil II", "natureza": "Técnica", "periodo": 5, "ch": 60}, {"nome": "Direito Processual Penal I", "natureza": "Técnica", "periodo": 5, "ch": 60}, {"nome": "Direito do Trabalho I", "natureza": "Técnica", "periodo": 5, "ch": 60}, {"nome": "Métodos Adequados de Resolução de Conflitos", "natureza": "Técnica", "periodo": 5, "ch": 60}, {"nome": "Extensão V", "natureza": "Extensão", "periodo": 5, "ch": 40}, {"nome": "Direito Civil V", "natureza": "Técnica", "periodo": 6, "ch": 60}, {"nome": "Direito Processual Civil III", "natureza": "Técnica", "periodo": 6, "ch": 60}, {"nome": "Processo Constitucional e Ações Constitucionais", "natureza": "Técnica", "periodo": 6, "ch": 60}, {"nome": "Direito Processual Penal II", "natureza": "Técnica", "periodo": 6, "ch": 60}, {"nome": "Direito do Trabalho II", "natureza": "Técnica", "periodo": 6, "ch": 60}, {"nome": "Direito Tributário", "natureza": "Técnica", "periodo": 6, "ch": 60}, {"nome": "Pesquisa Aplicada ao Direito", "natureza": "Geral", "periodo": 6, "ch": 30}, {"nome": "Extensão VI", "natureza": "Extensão", "periodo": 6, "ch": 40}, {"nome": "Direito Civil VI", "natureza": "Técnica", "periodo": 7, "ch": 60}, {"nome": "Direito Empresarial I", "natureza": "Técnica", "periodo": 7, "ch": 60}, {"nome": "Direito Processual Civil IV", "natureza": "Técnica", "periodo": 7, "ch": 60}, {"nome": "Ética Profissional", "natureza": "Geral", "periodo": 7, "ch": 30}, {"nome": "Direito Financeiro", "natureza": "Técnica", "periodo": 7, "ch": 60}, {"nome": "Criminologia e Política Criminal", "natureza": "Técnica", "periodo": 7, "ch": 60}, {"nome": "Extensão VII", "natureza": "Extensão", "periodo": 7, "ch": 40}, {"nome": "Estágio Supervisionado / NPJ I", "natureza": "Prática", "periodo": 7, "ch": 50}, {"nome": "Direito Civil VII", "natureza": "Técnica", "periodo": 8, "ch": 60}, {"nome": "Direito Empresarial II", "natureza": "Técnica", "periodo": 8, "ch": 60}, {"nome": "Direito Internacional", "natureza": "Técnica", "periodo": 8, "ch": 60}, {"nome": "Direito Ambiental", "natureza": "Técnica", "periodo": 8, "ch": 60}, {"nome": "Extensão VIII — Assessoria Jurídica Popular (UCE)", "natureza": "Extensão", "periodo": 8, "ch": 60}, {"nome": "Processo Coletivo", "natureza": "Técnica", "periodo": 8, "ch": 60}, {"nome": "Estágio Supervisionado / NPJ II", "natureza": "Prática", "periodo": 8, "ch": 50}, {"nome": "Eletiva I", "natureza": "Optativa", "periodo": 9, "ch": 60}, {"nome": "Direito e Tecnologia", "natureza": "Técnica", "periodo": 9, "ch": 60}, {"nome": "Extensão IX — Práticas de Extensão e Sistema de Justiça (UCE)", "natureza": "Extensão", "periodo": 9, "ch": 60}, {"nome": "Direito Previdenciário", "natureza": "Técnica", "periodo": 9, "ch": 60}, {"nome": "Direito da Criança e do Adolescente", "natureza": "Técnica", "periodo": 9, "ch": 60}, {"nome": "Estágio Supervisionado / NPJ III", "natureza": "Prática", "periodo": 9, "ch": 100}, {"nome": "Eletiva II", "natureza": "Optativa", "periodo": 10, "ch": 60}, {"nome": "Trabalho de Conclusão de Curso", "natureza": "AOC", "periodo": 10, "ch": 30}, {"nome": "Estágio Supervisionado / NPJ IV", "natureza": "Prática", "periodo": 10, "ch": 100}, {"nome": "Extensão X", "natureza": "Extensão", "periodo": 10, "ch": 26}, {"nome": "Introdução ao Estudo do Direito II  [§6; ausente na matriz §4]", "natureza": "Geral", "periodo": "", "ch": 60}, {"nome": "História e Antropologia Jurídicas  [§6; ausente na matriz §4]", "natureza": "Geral", "periodo": "", "ch": 60}, {"nome": "Economia Política  [§6; ausente na matriz §4]", "natureza": "Geral", "periodo": "", "ch": 30}, {"nome": "Psicologia Jurídica  [§6; ausente na matriz §4]", "natureza": "Geral", "periodo": "", "ch": 60}, {"nome": "Atividades Complementares", "natureza": "AC", "periodo": "C", "ch": 130}]}, {"nome": "Nova Proposta Hugo (para avaliação do NDE) - sem AOC", "subtitulo": "Neste Modelo Prática Jurídica, Metodologia, Pesquisa e TCC são disciplinas regulares obrigatórias.", "componentes": [{"nome": "Introdução à Teoria do Direito I", "natureza": "Geral", "periodo": 1, "ch": 60}, {"nome": "Ciência Política e Teoria do Estado", "natureza": "Geral", "periodo": 1, "ch": 60}, {"nome": "História do Direito", "natureza": "Geral", "periodo": 1, "ch": 60}, {"nome": "Sociologia Geral e Jurídica", "natureza": "Geral", "periodo": 1, "ch": 60}, {"nome": "Economia Política", "natureza": "Geral", "periodo": 1, "ch": 60}, {"nome": "Direitos Humanos", "natureza": "Geral", "periodo": 1, "ch": 60}, {"nome": "Introdução à Teoria do Direito II", "natureza": "Geral", "periodo": 2, "ch": 60}, {"nome": "Filosofia Geral e Jurídica", "natureza": "Geral", "periodo": 2, "ch": 60}, {"nome": "Direito Constitucional I", "natureza": "Técnica", "periodo": 2, "ch": 60}, {"nome": "Direito Civil I (Parte Geral)", "natureza": "Técnica", "periodo": 2, "ch": 60}, {"nome": "Direito Penal I", "natureza": "Técnica", "periodo": 2, "ch": 60}, {"nome": "Direito e Relações Raciais", "natureza": "Geral", "periodo": 2, "ch": 60}, {"nome": "Direito Constitucional II", "natureza": "Técnica", "periodo": 3, "ch": 60}, {"nome": "Direito Civil II (Obrigações)", "natureza": "Técnica", "periodo": 3, "ch": 60}, {"nome": "Direito Penal II", "natureza": "Técnica", "periodo": 3, "ch": 60}, {"nome": "Psicologia Jurídica", "natureza": "Geral", "periodo": 3, "ch": 60}, {"nome": "Direito Empresarial I", "natureza": "Técnica", "periodo": 3, "ch": 60}, {"nome": "UCE-OB I — Metodologias e Práticas Extensionistas em Direitos Humanos", "natureza": "Extensão", "periodo": 3, "ch": 60}, {"nome": "Direito Constitucional III", "natureza": "Técnica", "periodo": 4, "ch": 60}, {"nome": "Direito Civil III (Contratos)", "natureza": "Técnica", "periodo": 4, "ch": 60}, {"nome": "Direito Penal III", "natureza": "Técnica", "periodo": 4, "ch": 60}, {"nome": "Direito Administrativo I", "natureza": "Técnica", "periodo": 4, "ch": 60}, {"nome": "Teoria Geral do Processo e Acesso à Justiça", "natureza": "Técnica", "periodo": 4, "ch": 60}, {"nome": "UCE-OB II - Assessoria Jurídica Popular e Extensão Popular", "natureza": "Extensão", "periodo": 4, "ch": 60}, {"nome": "Direito Civil IV (Resp. Civil)", "natureza": "Técnica", "periodo": 5, "ch": 60}, {"nome": "Direito Administrativo II", "natureza": "Técnica", "periodo": 5, "ch": 60}, {"nome": "Direito do Trabalho I", "natureza": "Técnica", "periodo": 5, "ch": 60}, {"nome": "Direito Internacional", "natureza": "Técnica", "periodo": 5, "ch": 60}, {"nome": "Antropologia Jurídica", "natureza": "Geral", "periodo": 5, "ch": 60}, {"nome": "Direito Civil V (Direitos Reais)", "natureza": "Técnica", "periodo": 6, "ch": 60}, {"nome": "Direito Processual Civil I", "natureza": "Técnica", "periodo": 6, "ch": 60}, {"nome": "Direito Processual Penal I", "natureza": "Técnica", "periodo": 6, "ch": 60}, {"nome": "Direito do Trabalho II", "natureza": "Técnica", "periodo": 6, "ch": 60}, {"nome": "UCE-OB III – Direitos e Movimentos Sociais", "natureza": "Extensão", "periodo": 5, "ch": 60}, {"nome": "Lab. de Prática Jurídica I — Métodos Adequados de Resolução de Conflitos", "natureza": "Prática", "periodo": 6, "ch": 60}, {"nome": "Optativa I (Trilha) ou UCE-OP - Práticas de Extensão e Sistema de Justiça", "natureza": "Optativa", "periodo": 6, "ch": 45}, {"nome": "Direito Civil VI (Família)", "natureza": "Técnica", "periodo": 7, "ch": 60}, {"nome": "Direito Processual Civil II", "natureza": "Técnica", "periodo": 7, "ch": 60}, {"nome": "Direito Processual Penal II", "natureza": "Técnica", "periodo": 7, "ch": 60}, {"nome": "Direito Tributário e Financeiro I", "natureza": "Técnica", "periodo": 7, "ch": 60}, {"nome": "Direito Processual do Trabalho I", "natureza": "Técnica", "periodo": 7, "ch": 60}, {"nome": "Lab. de Prática Jurídica II — Processo Coletivo, Tutelas Coletivas e Ações Constitucionais", "natureza": "Prática", "periodo": 7, "ch": 60}, {"nome": "Optativa (Trilha) ou UCE-OP - Práticas de Extensão e Sistema de Justiça II", "natureza": "Optativa", "periodo": 10, "ch": 45}, {"nome": "Direito Civil VII (Sucessões)", "natureza": "Técnica", "periodo": 8, "ch": 60}, {"nome": "Direito Processual do Trabalho II", "natureza": "Técnica", "periodo": 8, "ch": 60}, {"nome": "Direito Processual Civil III", "natureza": "Técnica", "periodo": 8, "ch": 60}, {"nome": "DIREITO DIGITAL E NOVAS TECNOLOGIAS", "natureza": "Técnica", "periodo": 9, "ch": 45}, {"nome": "Ética Geral e Profissional", "natureza": "Geral", "periodo": 9, "ch": 30}, {"nome": "Direito Agrário e Ambiental I", "natureza": "Técnica", "periodo": 8, "ch": 60}, {"nome": "DIREITO PREVIDENCIÁRIO", "natureza": "Técnica", "periodo": 9, "ch": 60}, {"nome": "Serviço de Assistência e Assessoria Jurídica I", "natureza": "Prática", "periodo": 8, "ch": 45}, {"nome": "Optativa II (Trilha)", "natureza": "Optativa", "periodo": 10, "ch": 45}, {"nome": "Serviço de Assistência e Assessoria Jurídica II", "natureza": "Prática", "periodo": 9, "ch": 45}, {"nome": "Lab. de Prática Jurídica IV — Práticas Simuladas (tema livre)", "natureza": "Prática", "periodo": 9, "ch": 45}, {"nome": "Optativa III (Trilha)", "natureza": "Optativa", "periodo": 10, "ch": 45}, {"nome": "Optativa IV (Trilha)", "natureza": "Optativa", "periodo": 10, "ch": 45}, {"nome": "Optativa V (Trilha)", "natureza": "Optativa", "periodo": 10, "ch": 45}, {"nome": "Extensão — Programas e Projetos creditados", "natureza": "Extensão", "periodo": "C", "ch": 288}, {"nome": "Atividades Complementares", "natureza": "AC", "periodo": "C", "ch": 120}, {"nome": "Direito Tributário e Financeiro II", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO E GÊNERO", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO, MUDANÇAS CLIMÁTICAS E TRANSIÇÃO ENERGÉTICA", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO E RELAÇÕES DE CONSUMO", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO URBANÍSTICO", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "HERMENÊUTICA JURÍDICA E ARGUMENTAÇÃO", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "EXECUÇAO PENAL – LEP", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO DA CRIANÇA E DO ADOLESCENTE", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "CRIMINOLOGIA E SOCIOLOGIA CRIMINAL", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO AGRÁRIO E AMBIENTAL II", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "TÓPICOS ESPECIAIS EM DIREITO PENAL", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO ECONÔMICO", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO DA CONCORRÊNCIA", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO EMPRESARIAL II - FALÊNCIA E REC. JUDICIAL", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO TRIBUTÁRIO E FISCAL II", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "DIREITO DOS POVOS E COMUNIDADES TRADICIONAIS", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "INSERIR SUGESTÕES DE DISCIPLINAS OPTATIVAS AQUI", "natureza": "Optativa", "periodo": "", "ch": 45}, {"nome": "Lab. de Prática Jurídica III — Práticas Simuladas (tema livre)", "natureza": "Prática", "periodo": 8, "ch": 45}, {"nome": "Teoria do Conhecimento e Metodologia Científica", "natureza": "Geral", "periodo": 1, "ch": 30}, {"nome": "TCC", "natureza": "Geral", "periodo": 10, "ch": 30}, {"nome": "Pesquisa Aplicada ao Direito", "natureza": "Geral", "periodo": 9, "ch": 30}]}];
+
+const NATUREZAS = {
+  "Geral":    {cor:"#3b82f6"},
+  "Técnica":  {cor:"#9aa6b2"},
+  "Extensão": {cor:"#22c55e"},
+  "Prática":  {cor:"#f59e0b"},
+  "Optativa": {cor:"#64748b"},
+  "AOC":      {cor:"#a855f7"},
+  "AC":       {cor:"#c084fc"},
+};
+const NAT_KEYS = Object.keys(NATUREZAS);
+const PERIODOS = [1,2,3,4,5,6,7,8,9,10];
+const STORE_KEY = "ppc_sr_v2";
+const SEED_ACTIVE_INDEX = 1; // aba aberta por padrão ao abrir a 1ª vez / restaurar
+
+/* ---------- state ---------- */
+let state = load();
+
+function genId(){ return 'c'+Math.random().toString(36).slice(2,9); }
+function deepSeed(){
+  return JSON.parse(JSON.stringify(SEED)).map(p=>({
+    id: genId(), nome:p.nome, subtitulo:p.subtitulo||"",
+    componentes: p.componentes.map(c=>({id:genId(), nome:c.nome, natureza:c.natureza, periodo:c.periodo, ch:c.ch}))
+  }));
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){ const s = JSON.parse(raw); if(s && s.proposals && s.proposals.length) return s; }
+  }catch(e){}
+  const props = deepSeed();
+  return { proposals: props, activeId: (props[SEED_ACTIVE_INDEX]||props[0]).id };
+}
+let saveTimer=null;
+function scheduleSave(){
+  setStatus("editando…");
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(save,400);
+}
+function save(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); setStatus("salvo ✓"); }
+  catch(e){ setStatus("erro ao salvar"); }
+}
+function setStatus(t){ document.getElementById('saveStatus').textContent=t; }
+function active(){ return state.proposals.find(p=>p.id===state.activeId) || state.proposals[0]; }
+
+/* ---------- compute (replica as fórmulas do xls) ---------- */
+function compute(prop){
+  const porPeriodo={}, porEixo={};
+  PERIODOS.forEach(p=>porPeriodo[p]=0); porPeriodo['C']=0;
+  NAT_KEYS.forEach(n=>porEixo[n]=0);
+  let total=0;
+  for(const c of prop.componentes){
+    if(c.periodo==="" || c.periodo===null || c.periodo===undefined) continue; // sem período: fora das somas
+    const ch = Number(c.ch)||0;
+    total += ch;
+    if(c.periodo==='C') porPeriodo['C']+=ch;
+    else if(porPeriodo[c.periodo]!==undefined) porPeriodo[c.periodo]+=ch;
+    if(porEixo[c.natureza]!==undefined) porEixo[c.natureza]+=ch;
+    else porEixo[c.natureza]=(porEixo[c.natureza]||0)+ch;
+  }
+  const opt=porEixo['Optativa']||0, ext=porEixo['Extensão']||0, prat=porEixo['Prática']||0;
+  const prop_ = {
+    ext: total? ext/total:0,
+    prat: total? prat/total:0,
+    opt: total? opt/total:0,
+    obrig: total? (total-opt)/total:0
+  };
+  return {porPeriodo, porEixo, total, prop:prop_};
+}
+const fmtH = n => (Number(n)||0).toLocaleString('pt-BR')+' h';
+const fmtPct = x => (x*100).toFixed(1).replace('.',',')+'%';
+
+/* ---------- render ---------- */
+function renderTabs(){
+  const el=document.getElementById('tabs'); el.innerHTML='';
+  state.proposals.forEach(p=>{
+    const t=compute(p).total;
+    const b=document.createElement('button');
+    b.className='tab'+(p.id===state.activeId?' active':'');
+    b.innerHTML = esc(p.nome)+' <span class="n">'+fmtH(t)+'</span>';
+    b.onclick=()=>{ state.activeId=p.id; renderAll(); save(); };
+    el.appendChild(b);
+  });
+}
+
+function periodLabel(p){
+  if(p==='C') return 'Creditação (C)';
+  if(p==='') return 'Sem período';
+  return p+'º período';
+}
+
+function renderMatrix(){
+  const prop=active();
+  const host=document.getElementById('matrix'); host.innerHTML='';
+  // group
+  const groups={}; [...PERIODOS,'C',''].forEach(k=>groups[k]=[]);
+  prop.componentes.forEach(c=>{ const k = (c.periodo===''||c.periodo==null)?'':c.periodo; (groups[k]=groups[k]||[]).push(c); });
+
+  const order=[...PERIODOS,'C',''];
+  const comp=compute(prop);
+  order.forEach(k=>{
+    const list=groups[k]||[];
+    const card=document.createElement('section');
+    card.className='period'+(k==='C'?' credit':'')+(k===''?' semperiodo':'');
+    card.dataset.period=String(k);
+    const subtotal = (k==='') ? list.reduce((s,c)=>s+(Number(c.ch)||0),0)
+                    : (k==='C'?comp.porPeriodo['C']:comp.porPeriodo[k]);
+    const head=document.createElement('header');
+    head.innerHTML='<span class="pname">'+periodLabel(k)+'</span>'+
+      '<span class="pch"><b class="sub">'+(Number(subtotal)||0)+'</b><small> h'+(k===''?' · fora das somas':'')+'</small></span>';
+    card.appendChild(head);
+
+    const rows=document.createElement('div'); rows.className='rows';
+    list.forEach(c=> rows.appendChild(renderRow(c)) );
+    card.appendChild(rows);
+
+    { // botão "+ componente" em TODAS as seções (inclusive "Sem período")
+      const add=document.createElement('div'); add.className='addrow noprint';
+      const btn=document.createElement('button'); btn.textContent='+ componente';
+      const isSem=(k===''); // no bloco "Sem período" o novo componente nasce Optativa/45h
+      btn.onclick=()=>{ prop.componentes.push({id:genId(),nome:'Novo componente',natureza:isSem?'Optativa':'Técnica',periodo:k,ch:isSem?45:60}); renderAll(); save(); };
+      add.appendChild(btn); card.appendChild(add);
+    }
+    host.appendChild(card);
+  });
+}
+
+function renderRow(c){
+  const row=document.createElement('div'); row.className='row';
+  // color chip
+  const chip=document.createElement('span'); chip.className='nat-chip';
+  chip.style.background=(NATUREZAS[c.natureza]||{}).cor||'#cbd5e1';
+  row.appendChild(chip);
+  // nome
+  const nome=document.createElement('input'); nome.className='nome'; nome.value=c.nome;
+  nome.oninput=()=>{ c.nome=nome.value; scheduleSave(); };
+  row.appendChild(nome);
+  // natureza
+  const nat=document.createElement('select'); nat.className='nat';
+  NAT_KEYS.forEach(k=>{ const o=document.createElement('option'); o.value=k;o.textContent=k;if(k===c.natureza)o.selected=true;nat.appendChild(o); });
+  if(!NAT_KEYS.includes(c.natureza)){ const o=document.createElement('option');o.value=c.natureza;o.textContent=c.natureza;o.selected=true;nat.appendChild(o);}
+  nat.onchange=()=>{ c.natureza=nat.value; renderAll(); save(); };
+  row.appendChild(nat);
+  // periodo
+  const per=document.createElement('select'); per.className='per';
+  const optBlank=document.createElement('option');optBlank.value='';optBlank.textContent='— sem período';per.appendChild(optBlank);
+  PERIODOS.forEach(p=>{const o=document.createElement('option');o.value=String(p);o.textContent=p+'º';per.appendChild(o);});
+  const oc=document.createElement('option');oc.value='C';oc.textContent='C — creditação';per.appendChild(oc);
+  per.value = (c.periodo===''||c.periodo==null)?'':String(c.periodo);
+  per.onchange=()=>{ const v=per.value; c.periodo = v===''?'' : (v==='C'?'C':parseInt(v,10)); renderAll(); save(); };
+  row.appendChild(per);
+  // ch
+  const ch=document.createElement('input'); ch.className='ch'; ch.type='number'; ch.min='0'; ch.step='5'; ch.value=c.ch;
+  ch.oninput=()=>{ c.ch=parseInt(ch.value,10)||0; updateTotals(); scheduleSave(); };
+  row.appendChild(ch);
+  const suf=document.createElement('span'); suf.className='ch-suf'; suf.textContent='h'; row.appendChild(suf);
+  // buttons
+  const btns=document.createElement('div'); btns.className='rowbtns noprint';
+  const up=iconBtn('↑','Mover para cima',()=>move(c,-1));
+  const dn=iconBtn('↓','Mover para baixo',()=>move(c,1));
+  const del=iconBtn('✕','Excluir componente',()=>{ const p=active(); p.componentes=p.componentes.filter(x=>x.id!==c.id); renderAll(); save(); }); del.classList.add('del');
+  btns.append(up,dn,del); row.appendChild(btns);
+  return row;
+}
+function iconBtn(txt,title,fn){ const b=document.createElement('button');b.className='iconbtn';b.textContent=txt;b.title=title;b.onclick=fn;return b; }
+function move(c,dir){
+  const p=active(); const key=(c.periodo===''||c.periodo==null)?'':c.periodo;
+  const sameGroup=p.componentes.filter(x=>((x.periodo===''||x.periodo==null)?'':x.periodo)===key);
+  const gi=sameGroup.indexOf(c); const ni=gi+dir;
+  if(ni<0||ni>=sameGroup.length) return;
+  const a=p.componentes.indexOf(c), b=p.componentes.indexOf(sameGroup[ni]);
+  [p.componentes[a],p.componentes[b]]=[p.componentes[b],p.componentes[a]];
+  renderAll(); save();
+}
+
+function renderDash(){
+  const prop=active(); const c=compute(prop);
+  const dash=document.getElementById('dash');
+  // total card + por período
+  let periodRows='';
+  PERIODOS.forEach(p=>{ periodRows+=`<div class="kv"><span class="k">${p}º período</span><span class="v">${c.porPeriodo[p]} h</span></div>`; });
+  periodRows+=`<div class="kv"><span class="k">Creditação (C)</span><span class="v">${c.porPeriodo['C']} h</span></div>`;
+
+  // eixo table + bar
+  let eixoRows='', bar='';
+  NAT_KEYS.forEach(n=>{
+    const v=c.porEixo[n]||0;
+    const pct=c.total? v/c.total:0;
+    eixoRows+=`<tr><td class="lbl"><span class="dot" style="background:${NATUREZAS[n].cor}"></span>${n}</td>`+
+              `<td class="num">${v}</td><td class="pct">${fmtPct(pct)}</td></tr>`;
+    if(v>0) bar+=`<span title="${n} ${fmtPct(pct)}" style="width:${(pct*100).toFixed(2)}%;background:${NATUREZAS[n].cor}"></span>`;
+  });
+
+  // proporções
+  const extBadge = badgeFor(c.prop.ext, 0.10, 0.15);
+  const proproHTML = `
+    <div class="prop"><span>Extensão <span class="muted">(exigido 10–15%)</span></span><span class="badge ${extBadge}">${fmtPct(c.prop.ext)}</span></div>
+    <div class="prop"><span>Prática jurídica</span><span class="badge neutral">${fmtPct(c.prop.prat)}</span></div>
+    <div class="prop"><span>Optativas</span><span class="badge neutral">${fmtPct(c.prop.opt)}</span></div>
+    <div class="prop"><span>Obrigatórias</span><span class="badge neutral">${fmtPct(c.prop.obrig)}</span></div>`;
+
+  // legend
+  let leg=''; NAT_KEYS.forEach(n=>{ leg+=`<div class="item"><span class="dot" style="background:${NATUREZAS[n].cor}"></span>${n}</div>`; });
+
+  dash.innerHTML=`
+    <div class="card">
+      <h3>Carga horária total</h3>
+      <div class="total-big">${(c.total).toLocaleString('pt-BR')} <small>horas</small></div>
+      <div class="hint">Soma dos componentes com período (1–10) + Creditação. Componentes “sem período” não entram.</div>
+    </div>
+    <div class="card">
+      <h3>CH por período</h3>
+      ${periodRows}
+      <div class="kv" style="margin-top:4px;border-top:2px solid var(--line);padding-top:8px"><span class="k" style="font-weight:700;color:var(--ink)">TOTAL</span><span class="v" style="color:var(--accent)">${c.total} h</span></div>
+    </div>
+    <div class="card">
+      <h3>CH por eixo / natureza</h3>
+      <div class="bar">${bar}</div>
+      <table class="eixo"><tbody>${eixoRows}
+        <tr><td class="lbl" style="font-weight:700">TOTAL</td><td class="num">${c.total}</td><td class="pct">100%</td></tr>
+      </tbody></table>
+    </div>
+    <div class="card">
+      <h3>Proporções</h3>
+      ${proproHTML}
+      <div class="hint">A faixa de extensão (10–15%) segue a Res. CONSEPE 02/2022. Verde = dentro da faixa; amarelo/vermelho = fora.</div>
+    </div>
+    <div class="card noprint">
+      <h3>Legenda de cores</h3>
+      <div class="legend">${leg}</div>
+    </div>`;
+}
+function badgeFor(x,lo,hi){ if(x>=lo && x<=hi) return 'ok'; if(x>0 && (x<lo||x>hi)) return (x<lo?'warn':'bad'); return 'warn'; }
+
+function updateTotals(){
+  renderDash();
+  const prop=active(); const c=compute(prop);
+  const tabN=document.querySelector('.tab.active .n'); if(tabN) tabN.textContent=fmtH(c.total);
+  document.querySelectorAll('#matrix .period').forEach(card=>{
+    const k=card.dataset.period;
+    let v;
+    if(k==='') v=prop.componentes.filter(x=>((x.periodo===''||x.periodo==null)?'':String(x.periodo))==='')
+                                  .reduce((s,x)=>s+(Number(x.ch)||0),0);
+    else if(k==='C') v=c.porPeriodo['C'];
+    else v=c.porPeriodo[k]||0;
+    const b=card.querySelector('header .pch .sub'); if(b) b.textContent=(Number(v)||0);
+  });
+}
+
+function renderHead(){
+  const prop=active();
+  const t=document.getElementById('pTitle'); const s=document.getElementById('pSub');
+  t.value=prop.nome; s.value=prop.subtitulo||'';
+  t.oninput=()=>{ prop.nome=t.value; renderTabs(); scheduleSave(); };
+  s.oninput=()=>{ prop.subtitulo=s.value; scheduleSave(); };
+}
+
+function renderAll(){ renderTabs(); renderHead(); renderMatrix(); renderDash(); }
+
+function esc(s){ return String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
+
+/* ---------- toolbar actions ---------- */
+document.getElementById('btnNova').onclick=()=>{
+  const p={id:genId(),nome:'Nova proposta',subtitulo:'',componentes:[]};
+  state.proposals.push(p); state.activeId=p.id; renderAll(); save();
+  document.getElementById('pTitle').focus();
+};
+document.getElementById('btnDup').onclick=()=>{
+  const src=active();
+  const p={id:genId(),nome:src.nome+' (cópia)',subtitulo:src.subtitulo,
+    componentes:src.componentes.map(c=>({id:genId(),nome:c.nome,natureza:c.natureza,periodo:c.periodo,ch:c.ch}))};
+  state.proposals.push(p); state.activeId=p.id; renderAll(); save();
+};
+document.getElementById('btnDel').onclick=()=>{
+  if(state.proposals.length<=1){ dlgAlert('Não é possível excluir','Esta é a única proposta. Crie ou importe outra antes de excluir.'); return; }
+  const src=active();
+  dlgConfirm('Excluir proposta?','Excluir “'+src.nome+'” e todos os seus componentes? Esta ação não pode ser desfeita (exporte antes se quiser guardar).',()=>{
+    state.proposals=state.proposals.filter(p=>p.id!==src.id);
+    state.activeId=state.proposals[0].id; renderAll(); save();
+  });
+};
+document.getElementById('btnExport').onclick=()=>{
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  const d=new Date().toISOString().slice(0,10);
+  a.download='PPC_Direito_SantaRita_'+d+'.json'; a.click(); URL.revokeObjectURL(a.href);
+};
+document.getElementById('btnImport').onclick=()=>document.getElementById('fileInput').click();
+document.getElementById('fileInput').onchange=(e)=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ const s=JSON.parse(r.result);
+      if(s.proposals){ state=s; if(!state.activeId||!active()) state.activeId=state.proposals[0].id; }
+      else if(Array.isArray(s)){ state={proposals:s.map(p=>({id:genId(),nome:p.nome,subtitulo:p.subtitulo||'',componentes:(p.componentes||[]).map(c=>({id:genId(),...c}))})),activeId:null}; state.activeId=state.proposals[0].id; }
+      renderAll(); save();
+    }catch(err){ dlgAlert('Arquivo inválido','Não foi possível ler o JSON: '+err.message); } };
+  r.readAsText(f); e.target.value='';
+};
+document.getElementById('btnPrint').onclick=()=>window.print();
+document.getElementById('btnReset').onclick=()=>{
+  dlgConfirm('Restaurar dados originais?','Isto substitui TODAS as propostas pelos dados originais da planilha e descarta suas alterações locais. Recomendo Exportar antes. Deseja continuar?',()=>{
+    const props=deepSeed(); state={proposals:props,activeId:(props[SEED_ACTIVE_INDEX]||props[0]).id}; renderAll(); save();
+  });
+};
+
+/* delete proposal via double click on active tab? add a small control in head */
+document.getElementById('pTitle').addEventListener('keydown',e=>{ if(e.key==='Enter'){e.preventDefault(); e.target.blur();} });
+
+/* ---------- dialog helpers ---------- */
+const dlg=document.getElementById('dlg');
+function dlgConfirm(title,msg,onOk){
+  document.getElementById('dlgTitle').textContent=title;
+  document.getElementById('dlgMsg').textContent=msg;
+  document.getElementById('dlgInput').style.display='none';
+  const ok=document.getElementById('dlgOk'), cancel=document.getElementById('dlgCancel');
+  ok.textContent='Confirmar'; cancel.style.display='';
+  ok.onclick=()=>{ dlg.close(); onOk&&onOk(); };
+  cancel.onclick=()=>dlg.close();
+  dlg.showModal();
+}
+function dlgAlert(title,msg){
+  document.getElementById('dlgTitle').textContent=title;
+  document.getElementById('dlgMsg').textContent=msg;
+  document.getElementById('dlgInput').style.display='none';
+  const ok=document.getElementById('dlgOk'), cancel=document.getElementById('dlgCancel');
+  ok.textContent='OK'; cancel.style.display='none';
+  ok.onclick=()=>dlg.close();
+  dlg.showModal();
+}
+
+/* ---------- boot ---------- */
+renderAll(); setStatus('salvo ✓');
+window.addEventListener('beforeunload',save);
+</script>
+</body>
+</html>
