@@ -3,8 +3,7 @@
 Ferramenta interativa para simular e comparar cenários de matriz curricular do curso de
 Direito (Campus Santa Rita/CCJ-UFPB), no contexto da reforma em discussão no NDE.
 
-**Acesse:** https://SEU-USUARIO.github.io/simulador-ppc-direito/
-<!-- troque o link acima pelo endereço real depois de ativar o GitHub Pages -->
+**Acesse:** https://hugobelmorais.github.io/simulador-ppc-direito/
 
 ---
 
